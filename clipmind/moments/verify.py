@@ -9,6 +9,7 @@ from typing import Dict, Any, List, Optional
 from ..schemas import ClipCandidate, UserIntent, WordToken, EvaluationDimensions
 from ..media.video import create_check_strip, create_story_sheets
 from ..understand.brains import is_grounded, LocalLlamaBrain
+from ..understand.quran import match_quranic_text, protect_quranic_boundaries
 
 DEPENDENT_OPENERS = {
     "and", "but", "so", "because", "or", "then", "also", "which",
@@ -109,6 +110,11 @@ def verify_and_adjust_clip(
     ]
     full_text = " ".join(w.w for w in span_words) if span_words else " ".join(u["text"] for u in verified_span)
     dur = round(max(0.0, e_time - s_time), 2)
+
+    # Check for Quranic Ayat matches across candidate span
+    q_match = match_quranic_text(full_text)
+    if q_match:
+        notes.append(f"Quranic Guard: Verified Surah {q_match.surah_name_en} ({q_match.surah_number}:{q_match.ayah_number}) with {q_match.confidence:.0%} confidence.")
 
     dims: EvaluationDimensions = candidate["dimensions"]
     overall = float(candidate["overall_score"])

@@ -8,9 +8,10 @@ from typing import Dict, Any, Optional, List, Tuple
 
 import numpy as np
 
-from ..schemas import ClipCandidate, RenderedClip, ContentClassification, UserIntent, WordToken
+from ..schemas import ClipCandidate, RenderedClip, ContentClassification, UserIntent, WordToken, EditingPlan
 from ..config import get_settings
 from .presets import get_preset
+from .templates import get_template
 from .captions import generate_ass_subtitles
 from .layout import build_ffmpeg_filtergraph
 from .audio_fx import build_sfx_track
@@ -113,6 +114,7 @@ def render_clip(
     creator_name: Optional[str] = None,
     source_offset_in_file: float = 0.0,
     progress_cb: Optional[Any] = None,
+    editing_plan: Optional[EditingPlan] = None,
 ) -> RenderedClip:
     """Renders a verified clip candidate to finished MP4 with smart framing, Urdu/English ASS captions, and audio polish."""
     settings = get_settings()
@@ -127,8 +129,12 @@ def render_clip(
     has_audio = bool(meta["has_audio"])
 
     target_w, target_h = settings.dimensions_for(intent.aspect_ratio, src_w, src_h)
-    preset_name = intent.preset or genre_info.recommended_preset or "clean"
-    preset = get_preset(preset_name)
+    if editing_plan:
+        preset_name = intent.preset or editing_plan.template_id
+        preset = get_template(editing_plan.template_id)
+    else:
+        preset_name = intent.preset or genre_info.recommended_preset or "clean"
+        preset = get_template(preset_name)
 
     # Local seek inside video_path (supports both full local file & trimmed section file)
     local_start = max(0.0, source_offset_in_file if source_offset_in_file > 0 or video_path.name.startswith("section_") else clip.start)
@@ -143,9 +149,11 @@ def render_clip(
     eff_center = clip_visuals.get("face_center") or face_center
     speaker_track = clip_visuals.get("speaker_track_norm")
 
-    # Select layout mode respecting preset, aspect ratio, and visual evidence
+    # Select layout mode respecting plan/preset, aspect ratio, and visual evidence
     if intent.aspect_ratio != "9:16":
         layout_mode = intent.aspect_ratio
+    elif editing_plan and editing_plan.layout_strategy:
+        layout_mode = editing_plan.layout_strategy
     else:
         pref = preset.get("preferred_layout", "fit_blur")
         if pref == "facecam_stacked":
@@ -163,7 +171,8 @@ def render_clip(
             layout_mode = pref
 
     # Punch-in windows for dynamic/gaming presets
-    punches = compute_punch_windows(spike_db, clip.start, clip.end) if preset.get("punch_ins") else []
+    allow_punches = editing_plan.motion_spec.get("punch_ins", preset.get("punch_ins", False)) if editing_plan else preset.get("punch_ins", False)
+    punches = compute_punch_windows(spike_db, clip.start, clip.end) if allow_punches else []
 
     # Prepare word tokens (preserving real Whisper word timings!)
     words = list(clip.words) if clip.words else []
@@ -187,7 +196,8 @@ def render_clip(
     elif layout_mode == "facecam_stacked":
         margin_v_override = 360
 
-    if intent.caption_lang != "none" and words:
+    suppress_caps = (editing_plan.safety_overrides.get("suppress_captions", False) or editing_plan.caption_spec.get("silent", False)) if editing_plan else False
+    if intent.caption_lang != "none" and words and not suppress_caps:
         # Derive a crisp per-clip topic tag matching what THIS clip actually discusses
         topic_badge = genre_info.genre.replace("_", " ")
         if intent.topic:
@@ -339,6 +349,7 @@ def render_clip(
         layout_mode=layout_mode,
         dimensions=clip.dimensions,
         publishing=publishing,
+        editing_plan=editing_plan,
         verification=ver,
         render_meta={
             "source_file": str(video_path),
@@ -349,5 +360,6 @@ def render_clip(
             "cam_box": eff_cam,
             "face_center": eff_center,
             "creator_name": creator_name,
+            "editing_plan": editing_plan.model_dump() if editing_plan else None,
         },
     )

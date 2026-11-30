@@ -19,6 +19,8 @@ from ..schemas import (
     ContentClassification,
     ClipCandidate,
     RenderedClip,
+    MultimodalDetectionReport,
+    EditingPlan,
 )
 from ..ingest import get_adapter, probe_source, remember_clipped, url_cache_dir
 from ..ingest.ytdlp import YtDlpAdapter
@@ -32,11 +34,12 @@ from ..media.audio import (
 from ..media.video import detect_scene_cuts, extract_sampled_frames, create_composite_check_strip
 from ..media.face import FaceTracker
 from ..understand.asr import SpeechTranscriber
-from ..understand.classifier import classify_content
+from ..understand.classifier import classify_content, generate_multimodal_detection_report
 from ..understand.urdu import build_domain_asr_prompt
 from ..understand.brains import resolve_brain_mode
 from ..moments.discoverer import discover_moments
 from ..production.render import render_clip
+from ..production.director import AutonomousEditingDirector
 from .state import (
     CancellationToken,
     ProgressCallback,
@@ -404,7 +407,17 @@ class ClipMindPipeline:
                 synced_at, sync_conf = sync_clip_to_audio(clip_src_path, audio_source_path, dl_start)
                 local_offset = max(0.0, clip.start - synced_at) if sync_conf >= 0.45 else max(0.0, clip.start - dl_start)
 
-            report("render", step_pct + 0.02, f"Rendering & verifying {clip.id}: '{clip.title}'...")
+            report("render", step_pct + 0.02, f"Directing & rendering {clip.id}: '{clip.title}'...")
+            director = AutonomousEditingDirector()
+            det_rep = genre_info.detection_report or generate_multimodal_detection_report(
+                transcript=transcript,
+                cuts=cuts,
+                duration=duration,
+                has_facecam=bool(face_info.get("cam_box")),
+                speaker_count=1,
+            )
+            editing_plan = director.create_editing_plan(clip, det_rep, intent, source_info)
+
             rendered = render_clip(
                 clip=clip,
                 video_path=clip_src_path,
@@ -416,6 +429,7 @@ class ClipMindPipeline:
                 spike_db=spike_db,
                 creator_name=source_info.channel_name,
                 source_offset_in_file=local_offset,
+                editing_plan=editing_plan,
             )
             rendered_clips.append(rendered)
 
@@ -523,6 +537,16 @@ def remake_clips(
         if title:
             clip.title = title
 
+        director = AutonomousEditingDirector()
+        det_rep = genre_info.detection_report or generate_multimodal_detection_report(
+            transcript=Transcript(full_text=clip.transcript_text, segments=[]),
+            cuts=[],
+            duration=clip.duration,
+            has_facecam=bool(rm.get("cam_box")),
+            speaker_count=1,
+        )
+        editing_plan = director.create_editing_plan(clip, det_rep, intent, None)
+
         new_rc = render_clip(
             clip=clip,
             video_path=src_file,
@@ -533,6 +557,7 @@ def remake_clips(
             face_center=tuple(rm["face_center"]) if rm.get("face_center") else None,
             creator_name=rm.get("creator_name"),
             source_offset_in_file=float(rm.get("local_start", clip.start)),
+            editing_plan=editing_plan,
         )
         updated_rendered.append(new_rc)
 

@@ -74,13 +74,18 @@ def cmd_doctor(args):
 
 
 def cmd_styles(args):
-    """Displays the 6 genuinely distinct editing presets."""
-    print("=== Marhaba ClipMind Editing Presets ===")
+    """Displays the professional template families and editing presets."""
+    from ..production.templates import list_templates_by_family
+    print("=== Marhaba ClipMind v6 Professional Template Library (8 Families, 30+ Templates) ===")
+    families = ["islamic", "gaming", "influencing", "movie_shot", "podcast", "educational", "motivational", "news_discussion"]
+    for fam in families:
+        t_list = list_templates_by_family(fam)
+        print(f"\n📂 [{fam.upper()} FAMILY] ({len(t_list)} templates)")
+        for tid, t in t_list.items():
+            print(f"  • {tid:<24} - {t['label']}: {t['description']}")
+    print("\n=== Legacy Preset Aliases ===")
     for k, p in EDITING_PRESETS.items():
-        print(f"\n[{k.upper()}] - {p['label']}")
-        print(f"  Description : {p['description']}")
-        print(f"  Layout      : {p['preferred_layout']} (fallback: {p['fallback_layout']})")
-        print(f"  Punch Zooms : {p.get('punch_ins', False)} | Hook Card: {p.get('hook_card', False)} | Fade: {p.get('fade', False)}")
+        print(f"  • {k:<12} -> {p['label']}")
 
 
 def _is_compact(args) -> bool:

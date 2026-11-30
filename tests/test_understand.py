@@ -137,6 +137,29 @@ def test_classifier_12_genres():
     assert is_arabic_ayat_text("Allah ki rehmat aur sabr par bayan") is False
 
 
+def test_multimodal_detection_report():
+    from clipmind.understand.classifier import generate_multimodal_detection_report
+    from clipmind.schemas import Transcript, TranscriptSegment
+
+    seg1 = TranscriptSegment(id=0, start=0.0, end=5.0, text="In this match he scored a stunning goal and led the team to champion victory in the tournament.")
+    t = Transcript(language="en", segments=[seg1], full_text=seg1.text)
+    rep = generate_multimodal_detection_report(t, cuts=[1.0, 3.0, 5.0], duration=60.0)
+    assert rep.primary_category == "sports"
+    assert rep.primary_language == "en"
+    assert rep.visual_pacing in ("medium", "slow", "fast", "dynamic")
+
+    # Islamic lecture with Quranic Ayat recitation
+    seg_ar = TranscriptSegment(id=1, start=6.0, end=11.0, text="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ قُلْ هُوَ اللَّهُ أَحَدٌ")
+    seg_ur = TranscriptSegment(id=2, start=12.0, end=18.0, text="یہ سورہ اخلاص ہے اور اس میں توحید کا درس ہے۔")
+    t_isl = Transcript(language="ur", segments=[seg_ar, seg_ur], full_text=f"{seg_ar.text} {seg_ur.text}")
+    rep_isl = generate_multimodal_detection_report(t_isl, cuts=[], duration=120.0)
+    assert rep_isl.primary_category == "islamic"
+    assert rep_isl.quranic_presence.detected is True
+    assert rep_isl.quranic_presence.suppress_captions is True
+    assert rep_isl.quranic_presence.suppress_music is True
+    assert any(s.language == "ar" for s in rep_isl.detected_languages)
+
+
 def test_brain_helpers():
     mode, _ = resolve_brain_mode("rules")
     assert mode == "rules"

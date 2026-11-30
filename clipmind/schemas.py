@@ -111,11 +111,104 @@ class Transcript(BaseModel):
     full_text: str = ""
 
 
+SUPPORTED_CATEGORIES = (
+    "islamic",
+    "gaming",
+    "influencing",
+    "podcast",
+    "interview",
+    "lecture_education",
+    "tutorial",
+    "motivational",
+    "movie_shot",
+    "documentary",
+    "news_discussion",
+    "vlog",
+    "sports",
+    "business",
+    "music_performance",
+    "entertainment",
+)
+
+
+class AyahMatch(BaseModel):
+    surah_number: int
+    ayah_number: int
+    surah_name_en: str
+    surah_name_ar: str
+    uthmani_text: str
+    confidence: float
+    start_time: float = 0.0
+    end_time: float = 0.0
+    verified: bool = False
+
+
+class LanguageDetectionSpan(BaseModel):
+    language: str
+    start: float
+    end: float
+    confidence: float
+    sample_text: str = ""
+
+
+class SpeakerTrackingSummary(BaseModel):
+    speaker_count: int = 1
+    turn_count: int = 0
+    active_speaker_ratio: float = 1.0
+    facecam_present: bool = False
+    dominant_speaker_id: Optional[str] = None
+    speaker_intervals: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class QuranicPresenceReport(BaseModel):
+    detected: bool = False
+    confidence: float = 0.0
+    evidence: List[str] = Field(default_factory=list)
+    matched_ayat: List[AyahMatch] = Field(default_factory=list)
+    suppress_captions: bool = False
+    suppress_music: bool = False
+
+
+class MultimodalDetectionReport(BaseModel):
+    primary_category: str = "entertainment"
+    secondary_categories: List[str] = Field(default_factory=list)
+    category_confidence: Dict[str, float] = Field(default_factory=dict)
+    primary_language: str = "en"
+    language_confidence: float = 1.0
+    detected_languages: List[LanguageDetectionSpan] = Field(default_factory=list)
+    content_intents: List[str] = Field(default_factory=list)
+    intent_confidence: Dict[str, float] = Field(default_factory=dict)
+    speaker_tracking: SpeakerTrackingSummary = Field(default_factory=SpeakerTrackingSummary)
+    quranic_presence: QuranicPresenceReport = Field(default_factory=QuranicPresenceReport)
+    visual_pacing: str = "medium"        # slow, medium, fast, dynamic
+    audio_energy_level: str = "medium"   # low, medium, high, explosive
+    overall_confidence: float = 0.8
+    notes: List[str] = Field(default_factory=list)
+
+
+class EditingPlan(BaseModel):
+    plan_id: str
+    clip_id: str
+    template_id: str
+    family: str
+    aspect_ratio: str = "9:16"
+    layout_strategy: str = "subject_crop"  # subject_crop, fit_blur, facecam_stacked, hook_card_5_4, split_screen
+    caption_spec: Dict[str, Any] = Field(default_factory=dict)
+    motion_spec: Dict[str, Any] = Field(default_factory=dict)
+    audio_spec: Dict[str, Any] = Field(default_factory=dict)
+    graphic_spec: Dict[str, Any] = Field(default_factory=dict)
+    transition_spec: Dict[str, Any] = Field(default_factory=dict)
+    safety_overrides: Dict[str, Any] = Field(default_factory=dict)
+    director_reasoning: List[str] = Field(default_factory=list)
+
+
 class ContentClassification(BaseModel):
-    genre: str = "general"               # podcast, interview, lecture_education, gaming, business, commentary, general
+    genre: str = "general"               # 16 supported genres
     confidence: float = 0.5
     recommended_preset: str = "clean"
     genre_scores: Dict[str, float] = Field(default_factory=dict)
+    secondary_genres: List[str] = Field(default_factory=list)
+    detection_report: Optional[MultimodalDetectionReport] = None
     rationale: str = ""
 
 
@@ -185,5 +278,6 @@ class RenderedClip(BaseModel):
     layout_mode: str = "fit_blur"
     dimensions: EvaluationDimensions
     publishing: PublishingPackage
+    editing_plan: Optional[EditingPlan] = None
     verification: Dict[str, Any] = Field(default_factory=dict)
     render_meta: Dict[str, Any] = Field(default_factory=dict)
