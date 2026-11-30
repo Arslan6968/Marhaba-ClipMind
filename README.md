@@ -1,176 +1,190 @@
-# Marhaba ClipMind v4 — Universal AI Video Clipping Skill & Engine
+# Marhaba ClipMind
+
+**A local-first video clipping and editing engine for Windows, macOS, and Linux.** ClipMind analyzes speech and visual signals, proposes short clips, renders them in a selected style, and produces review materials. AI inference and rendering run locally; retrieving a remote source or model may contact the relevant platform or model host.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
-[![Local-First](https://img.shields.io/badge/AI-100%25%20Local--First-10B981.svg)](#2-requirements--setup)
-[![Zero API Keys](https://img.shields.io/badge/Paid%20APIs-Zero%20Required-EF4444.svg)](#)
-[![Author](https://img.shields.io/badge/Creator-Arslan%20Rasheed%20(@Arslan6968)-111827.svg)](https://github.com/Arslan6968)
+[![Local-first processing](https://img.shields.io/badge/Processing-local--first-10B981.svg)](#privacy-and-platform-limits)
 
-**Universal Intelligence Behind Every Clip — built by [Arslan Rasheed (@Arslan6968)](https://github.com/Arslan6968).**
+ClipMind is designed for CPU-first computers, including systems with 8 GB of RAM. Actual capacity depends on free memory, model size, media duration, codecs, and the selected output. It requires no paid cloud AI API keys.
 
-Marhaba ClipMind is a general-purpose, **100% local-first AI video clipping system & agent skill** (compatible with Antigravity, Claude Code, Codex, Gemini CLI, Cursor) for podcasts, interviews, tutorials, lectures, gaming streams, speeches, news, debates, documentaries, vlogs, and bilingual **Urdu RTL / Roman Urdu / English** videos.
+## What it does
 
-Engineered specifically for **8 GB RAM CPU-first laptops** with **zero paid cloud AI APIs**.
+- **Finds candidate moments** using transcription, audio energy, scene cuts, visual sampling, and optional platform signals. Candidates are ranked with a nine-dimension heuristic and checked for context and overlap.
+- **Understands common content types** across 16 categories, including gaming, podcasts, education, Islamic content, news, sports, business, and entertainment.
+- **Directs each clip** with one of 48 templates in eight families or one of eight legacy CLI presets. The director can select framing, captions, motion, transitions, and audio policies based on the content and user intent.
+- **Supports English and Urdu workflows**, including original-language captions, Roman Urdu captions, and bundled Urdu fonts. Caption quality depends on transcription confidence and the installed FFmpeg build; review the result.
+- **Provides local review modes:** rules-based selection, optional local llama.cpp review, or a paused agent workflow with contact sheets and answer files.
+- **Renders and verifies exports**, then creates a composite check image, per-clip check images, a manifest, and a posting guide when clips are produced.
+- **Remakes finished clips** with a new hook, title, aspect ratio, caption mode, or preset without fetching or transcribing the source again.
 
-### Why Marhaba ClipMind Stands Out
-- **Audio-First & Section-Only Download:** Downloads only audio first for Whisper + loudness analysis, then fetches **only winning clip timestamps** in 1080p.
-- **Context-Primed Urdu + English ASR:** Dynamically primes Whisper (`tiny` / `base` / `small`) using title, channel, and topic context.
-- **Teaser Guard + 9-Dimension Scoring:** Skips opening agenda/promo teasers, favors concrete facts (numbers, dates, Q&A answers), and enforces strict non-overlap (`<= 12%`).
-- **Studio Vector Motion Graphics:** Rounded bezier glassmorphic Hook Cards, adaptive `Inter` / `Noto Nastaliq Urdu` badges, kinetic **Key Stat** callout pills, true **R-to-L Urdu BiDi**, and word-by-word karaoke in **Roman Urdu** & English.
-- **Trend & Demand Radar (`trend`):** Ranks creator videos against live YouTube search autocomplete signals and hourly velocity.
+Moment scores and trend signals are estimates. They do not guarantee factual accuracy, virality, or platform performance.
 
-### Marhaba Open-Source Ecosystem
-- **[Marhaba-ClipMind](https://github.com/Arslan6968/Marhaba-ClipMind)** — Universal Local AI Video Clipping Skill & Engine
-- **[Marhaba-Vox](https://github.com/Arslan6968/Marhaba-Vox)** — Local Voice / Audio Stack
-- **[Marhaba-Project-Continuity](https://github.com/Arslan6968/Marhaba-Project-Continuity)** — Agent Workflow Continuity
+## Quick start
 
-### 30-Second Quickstart
-```bash
-git clone https://github.com/Arslan6968/Marhaba-ClipMind.git
-cd Marhaba-ClipMind
-pip install -r requirements.txt
-python clipmind.py doctor
-python clipmind.py clip "https://www.youtube.com/watch?v=VIDEO_ID" --intent "educational takeaways" --caption-lang roman_urdu
-```
+### 1. Install the system tools
 
----
-
-## 1. Architecture Overview
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        AI AGENT SKILL LAYER                            │
-│  SKILL.md / AGENTS.md / GEMINI.md  (Claude, Codex, Antigravity, Gemini)│
-│  - Adaptive Questioning (asks <=2 questions only when intent unclear)  │
-│  - Workflow A: Single Video URL / Local File                           │
-│  - Workflow B: Creator & Channel Discovery                             │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                       CLIPMIND CLI RUNNER                              │
-│  python clipmind.py [doctor | probe | find | trend | clip | remake]    │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                    DECOUPLED CORE ENGINE                               │
-│                                                                        │
-│  Ingest Adapters:                                                      │
-│  - LocalFileAdapter (zero-copy in-place reading)                       │
-│  - YtDlpAdapter (audio-first, storyboard, live chat, section download) │
-│  - DirectUrlAdapter (strict SSRF-validated redirect pinning)           │
-│  - Channel & Trend Radar (autocomplete demand, velocity, lazy meta)    │
-│                                                                        │
-│  Understanding & Discovery:                                            │
-│  - SpeechTranscriber (faster-whisper INT8, dynamic domain prompting)   │
-│  - 12-Genre Content Classifier + Bilingual Semantic Topic Matcher      │
-│  - Multi-Tier Brains (rules | local llama.cpp GGUF | --brain agent)    │
-│  - Complete-Thought Units + Teaser Guard + 9D Scoring + Dedupe (0.12)  │
-│  - Story Verification (setup snap, payoff extend, 4x4 contact sheets)  │
-│                                                                        │
-│  Production Studio:                                                    │
-│  - Edge-aware Facecam Detection + Cosine-Eased Gliding Speaker Crop    │
-│  - 6 Distinct Presets (clean, dynamic, podcast, gaming, edu, social)   │
-│  - Vector Glass Hook Cards, Key-Stat Popups & Adaptive Topic Badges    │
-│  - True R-to-L Urdu BiDi (Noto Nastaliq) + Roman Urdu + Karaoke ASS    │
-│  - Procedural Sound Design (whoosh/pop), -14 LUFS loudnorm, 4 ratios   │
-│  - Strict Decode Verification (verify_export) + instant `remake`       │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                 FUTURE WEB APP COMPATIBILITY LAYER                     │
-│  - ClipMindPipeline(work_root).run(..., progress_cb, cancel_token)     │
-│  - Checkpoints (`job_state.json`), JSON manifests, zero UI coupling    │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 2. Requirements & Setup
-
-### Hardware Requirements (Verified on Target Hardware)
-- **OS:** Windows 10/11, Linux, or macOS.
-- **RAM:** **8 GB total RAM** (600 MB minimum free RAM guard for Whisper Base; `tiny` option for tighter systems).
-- **CPU:** 4+ logical cores (100% CPU-first via CTranslate2 INT8; GPU optional via `--fast`).
-- **Storage:** SSD recommended; temporary audio/frame artifacts clean up automatically.
-
-### Required External Tools
-- **FFmpeg + FFprobe** compiled with `libass`, `libfribidi`, and `libharfbuzz` (`winget install Gyan.FFmpeg` on Windows).
-- **yt-dlp** (`pip install yt-dlp`) + **Node.js or Deno** for YouTube extraction.
-- **Python 3.11+** with packages in `requirements.txt`.
-
-### Model Locations
-- `clipmind/models/whisper-base/` (145 MB CTranslate2 INT8 — downloaded automatically on first run via `faster-whisper`; excluded from Git due to GitHub's 100 MB file limit)
-- `clipmind/models/face_detection_yunet_2023mar.onnx` (232 KB YuNet — included)
-- `clipmind/fonts/` (Noto Nastaliq Urdu, Gulzar, Nastaliq, Inter, Poppins, Manrope — included)
-- Optional local LLM GGUF (`qwen2.5-1.5b-instruct-q4_k_m.gguf`) placed in `clipmind/models/` if using `--brain local`.
-
----
-
-## 3. CLI Reference & Example Workflows
+Install Python 3.11 or newer, FFmpeg/FFprobe, and yt-dlp. For YouTube extraction, also install Node.js or Deno so yt-dlp can use a JavaScript runtime. For subtitle rendering, use an FFmpeg build that includes the `subtitles` filter and libass support. On Windows, one option is:
 
 ```powershell
-# 1. Verify system readiness
-python clipmind.py doctor
-
-# 2. Inspect URL metadata & adaptive questions before processing
-python clipmind.py probe "https://www.youtube.com/watch?v=..."
-
-# 3. Workflow B: Discover creator videos by topic and heat
-python clipmind.py find "Lex Fridman" --topic "artificial intelligence" --sort hot --within month --count 6
-
-# 4. Workflow A: Clip a remote video (audio-first + targeted section download)
-python clipmind.py clip "https://www.youtube.com/watch?v=..." --intent "educational takeaways about AI" --preset educational --max-clips 4
-
-# 5. Workflow A: Clip an Urdu / mixed-language local tutorial into Roman Urdu or Nastaliq RTL
-python clipmind.py clip "lecture.mp4" --language ur --caption-lang original --preset social_media --sfx
-
-# 6. Interactive Agent Mode (writes STORY_TASK.md + 4x4 contact sheets for agent vision review)
-python clipmind.py clip "video.mp4" --brain agent
-
-# 7. Instantly change preset, hook, or aspect ratio on finished clips
-python clipmind.py remake "clipmind_workspace/my_job/clips" --clip 1 --preset gaming --hook "This *one setting* changes everything"
-
-# 8. Prune caches older than 7 days
-python clipmind.py prune --days 7
+winget install Gyan.FFmpeg
+winget install OpenJS.NodeJS.LTS
 ```
 
----
+### 2. Install Python dependencies and check readiness
 
-## 4. Troubleshooting
+```powershell
+git clone https://github.com/Arslan6968/Marhaba-ClipMind.git
+cd Marhaba-ClipMind
+python -m pip install -r requirements.txt
+python clipmind.py doctor
+```
 
-- **`YouTube JS Runtime` warning in `doctor`:** Install Node.js (`winget install OpenJS.NodeJS.LTS`) or Deno (`winget install DenoLand.Deno`) so `yt-dlp` reliably resolves YouTube formats.
-- **Low RAM errors:** Pass `--whisper-model tiny` (75 MB) and `--brain rules`, and close heavy browser tabs during encoding.
-- **Platform restrictions:** Age-restricted, subscriber-only, DRM-protected, and currently live streams cannot be clipped until public/finished. ClipMind detects these and reports clearly without bypassing access controls.
-- **Urdu text rendering:** ClipMind passes `fontsdir` directly to FFmpeg's `libass` filter so bundled `Noto Nastaliq Urdu` renders right-to-left connected script without installing system fonts.
+Doctor reports the tools, model locations, fonts, and available memory it finds. Resolve any `[FAIL]` relevant to your workflow before processing. Whisper weights may be fetched on demand if they are not installed locally, so first use may require network access. The optional local llama.cpp brain is not required for normal rule-based processing.
 
----
+### 3. Create clips
 
-## 5. Future Web App Integration
+```powershell
+python clipmind.py clip "C:\Videos\interview.mp4" --intent "clear, self-contained advice about building habits" --max-clips 4 --compact
+```
 
-Import `ClipMindPipeline` and `remake_clips` directly inside FastAPI, Celery, or RQ workers:
+For a permitted, accessible public source URL:
+
+```powershell
+python clipmind.py clip "https://www.youtube.com/watch?v=VIDEO_ID" --intent "educational takeaways" --max-clips 4
+```
+
+For Urdu speech where the language is known:
+
+```powershell
+python clipmind.py clip "lecture.mp4" --language ur --caption-lang original --preset islamic
+```
+
+The default output is under `clipmind_workspace/`. Use `--out DIR` to choose another destination. Available commands and flags are listed in [CLI reference](references/cli-reference.md).
+
+## Workflows
+
+### Inspect a source before clipping
+
+```powershell
+python clipmind.py probe "<URL_OR_FILE>" --json
+```
+
+If the user has not provided a goal, use probe information to ask only the questions needed to choose clip focus or style.
+
+### Discover videos
+
+```powershell
+python clipmind.py find "<CREATOR_OR_CHANNEL>" --topic "artificial intelligence" --sort hot --within week --count 6
+python clipmind.py trend "<TOPIC>" --count 8
+```
+
+Discovery returns candidates and demand signals. Review and select a source before clipping it; discovery is not permission to download a whole channel.
+
+### Explore styles
+
+```powershell
+python clipmind.py styles
+```
+
+The template library has 48 IDs in eight families: Islamic, gaming, influencing, movie/cinematic, podcast, educational, motivational, and news/commentary. CLI presets are a smaller compatibility list: `clean`, `dynamic`, `podcast`, `gaming`, `educational`, `social_media`, `islamic`, and `cinematic`. Use `styles` to view the template IDs and descriptions.
+
+### Agent-assisted story review
+
+```powershell
+python clipmind.py clip "video.mp4" --intent "complete story with a clear payoff" --brain agent
+```
+
+If the command pauses with exit code `3`, read `STORY_TASK.md` and `STORY_TASK.json` in the reported agent directory and visually inspect the referenced JPG contact sheets. Write grounded answers to the matching `<clip_id>.story.answer.json` files, then rerun the exact original command. ClipMind also accepts a combined `STORY_ANSWERS.json`. See the schema and behavior in the [CLI reference](references/cli-reference.md).
+
+### Remake without reprocessing
+
+```powershell
+python clipmind.py remake "clipmind_workspace/<job>/clips" --clip 1 --preset gaming --hook "This *one setting* changes everything"
+```
+
+Clip indices are one-based and `--clip` may be repeated. Remake uses the finished job files and manifest; it still requires working FFmpeg/render dependencies.
+
+## Understand and verify the output
+
+A job that renders clips normally contains:
+
+| File | Purpose |
+| --- | --- |
+| `clip_*.mp4` | Rendered video exports |
+| `check_<clip_id>.jpg` | Visual inspection strip for an individual clip |
+| `check_all.jpg` | Composite review strip covering rendered clips |
+| `manifest.json` | Job settings, candidate decisions, and export verification data |
+| `POSTING.md` | Draft titles, captions, hashtags, and publishing notes |
+
+Before sharing a result, inspect `check_all.jpg` and each relevant individual check image. Confirm every reported MP4 exists and its manifest verification is successful. Check framing, subtitle legibility, hook accuracy, and whether the clip preserves enough context. If a render needs a change, use `remake` and review the new images. A completed command can legitimately return zero clips when nothing passes the quality gate.
+
+## System requirements and configuration
+
+- **Operating systems:** Windows, macOS, or Linux with a compatible Python and FFmpeg installation.
+- **Memory:** 8 GB total RAM is a target profile, not a guarantee. Close memory-heavy applications or select `--whisper-model tiny` when free memory is limited. `base` is the default; `small` can improve transcription quality at greater compute and memory cost.
+- **Python:** Python 3.11 or newer with packages from `requirements.txt`.
+- **Media tools:** FFmpeg and FFprobe. The subtitle filter and libass are needed for burned-in captions. A JavaScript runtime (Node.js or Deno) improves YouTube extraction support.
+- **Models:** YuNet is bundled when present in `clipmind/models/`. Whisper model files may be cached under the configured model/data paths or retrieved on demand. A GGUF model can be configured for the optional local LLM brain.
+- **Configuration:** See `clipmind/config.py` for supported paths and environment variables such as `CLIPMIND_WHISPER_SIZE`, `CLIPMIND_WHISPER_PATH`, `CLIPMIND_MODELS_DIR`, and `CLIPMIND_DATA_DIR`.
+
+## Privacy and platform limits
+
+- ClipMind does not require paid OpenAI, Gemini, Claude, or Groq APIs. Speech analysis, moment selection, and rendering are designed to run locally.
+- Remote source retrieval uses the relevant platform or URL over the network. On-demand model setup may contact its model host. Do not treat network retrieval as local-only activity.
+- Process only files and URLs you are authorized to use. ClipMind does not bypass DRM, login or age gates, paywalls, bot checks, or other access controls. Platform behavior, supported formats, and availability can change.
+- Avoid requesting or processing entire channels automatically. `find` and `trend` are for bounded discovery; select individual sources for clipping.
+- `prune` permanently deletes old items from the configured cache. Use it only when you intend to remove cached data.
+- The Quranic safeguard uses a selected offline passage corpus and Arabic transcript-segment timing. It is not a complete Quran corpus, a verified recitation detector, or a guarantee that every ayah boundary is preserved. Treat ASR text and detected references as unverified scripture; inspect sacred-content outputs carefully.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Doctor reports FFmpeg or subtitle filter missing | Install or select an FFmpeg build with the `subtitles` filter/libass, then rerun `python clipmind.py doctor`. |
+| YouTube extraction is unreliable | Update yt-dlp and install Node.js or Deno. Respect any platform restriction reported by the tool. |
+| Low-memory or slow run | Close other applications, use `--whisper-model tiny`, and process a bounded source section with `--section START-END`. |
+| No clips produced | Check the pipeline message and `rejected_candidates` in the manifest when available; the quality gate may reject all candidates. Try a clearer intent or a narrower section. |
+| Urdu captions are missing or malformed | Confirm the FFmpeg subtitle filter, bundled fonts, selected language, and caption mode; inspect the check images before sharing. |
+| Agent mode pauses | Exit code `3` means review files are waiting for agent answers; follow the agent review workflow above. |
+
+## Python integration
+
+The pipeline can be called without coupling to the CLI. `progress_cb` receives stage, percentage, and message; `CancellationToken` can request cancellation. This is an integration surface, not a deployed service configuration.
 
 ```python
 from pathlib import Path
+
 from clipmind.pipeline.runner import ClipMindPipeline
 from clipmind.pipeline.state import CancellationToken
 from clipmind.schemas import UserIntent
 
-token = CancellationToken()
 pipeline = ClipMindPipeline(work_root=Path("/data/jobs"))
 result = pipeline.run(
     source_input="/data/uploads/podcast.mp4",
-    user_intent=UserIntent(objective="educational", topic="startup finance", aspect_ratio="9:16"),
-    progress_cb=lambda stage, pct, msg: print(f"{stage}: {pct:.0%} {msg}"),
-    cancel_token=token,
+    user_intent=UserIntent(
+        objective="educational",
+        topic="startup finance",
+        aspect_ratio="9:16",
+        max_clips=4,
+    ),
+    progress_cb=lambda stage, pct, message: print(f"{stage}: {pct:.0%} {message}"),
+    cancel_token=CancellationToken(),
 )
 ```
 
----
+## Development
 
-## 6. Testing
-
-Run the comprehensive automated suite:
+Install dependencies, run the readiness check, then run the automated suite:
 
 ```powershell
+python -m pip install -r requirements.txt
+python clipmind.py doctor
 python -m pytest
 ```
+
+## Related projects
+
+- [Marhaba-ClipMind](https://github.com/Arslan6968/Marhaba-ClipMind) — this project
+- [Marhaba-Vox](https://github.com/Arslan6968/Marhaba-Vox) — local voice and audio tools
+- [Marhaba-Project-Continuity](https://github.com/Arslan6968/Marhaba-Project-Continuity) — agent workflow continuity
